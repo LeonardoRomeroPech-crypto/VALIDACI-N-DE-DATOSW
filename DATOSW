@@ -1,0 +1,44 @@
+Actualmente las validaciones son básicas y reactivas (solo cuando el usuario ya envió el formulario). Faltaría:
+
+Validar formato del código de barras (longitud, solo dígitos)
+Límites razonables en precios (¿aceptarías un precio de $0.001 o $999999?)
+Sanitizar el nombre del producto: trim está, pero no hay restricción de caracteres especiales ni longitud máxima
+En el ajuste de stock, el Spinbox acepta texto escrito a mano que puede no ser entero; falta manejo de esa excepción específica
+Validar que precio_venta > precio_costo como regla de negocio (actualmente solo advierte, pero no impide)
+
+
+Definición de errores
+El sistema mezcla excepciones genéricas de Python con errores de negocio. Convendría:
+
+Crear excepciones propias: ProductoExistenteError, StockInsuficienteError, FirebaseError, etc. — así el frontend puede reaccionar de forma diferente a cada una
+Distinguir errores recuperables (timeout de red) de errores fatales (datos corruptos)
+Logging real en lugar de print() — usar el módulo logging con niveles y salida a archivo
+
+
+Seguridad
+Hay varios puntos débiles importantes:
+
+La URL de Firebase está hardcodeada en el código fuente — debería venir de una variable de entorno o archivo .env ignorado en git
+No hay autenticación con Firebase — cualquiera con la URL puede leer o escribir toda la base de datos. Deberías usar Firebase Auth con tokens o al menos reglas de seguridad en Realtime Database
+Las contraseñas se hashean con SHA-256 sin salt — es susceptible a ataques de rainbow table; lo correcto es bcrypt o hashlib.scrypt
+No hay límite de intentos de login (fuerza bruta)
+No hay expiración de sesión
+
+
+Robustez
+
+Si Firebase no responde al arrancar, la app inicia vacía sin avisarle bien al usuario y sin modo offline real
+No hay caché local (por ejemplo en JSON) para trabajar sin conexión y sincronizar después
+Las operaciones de red se hacen en el hilo principal de tkinter — si Firebase tarda, la ventana se congela. Habría que moverlas a un hilo separado con threading
+No hay transacciones: si dos usuarios editan el mismo producto simultáneamente, el último en guardar sobreescribe al otro
+El historial con más de 1000 entradas simplemente se trunca sin aviso
+
+
+Funcionalidades que agregarían valor real
+
+Búsqueda/filtro en la pestaña de inventario general (actualmente solo filtra por categoría)
+Importar productos desde CSV o Excel
+Alertas automáticas por correo o notificación cuando un producto llega al stock mínimo
+Paginación en el historial en lugar de un límite fijo
+Registro de qué usuario hizo cada movimiento de precio (ya está parcialmente, pero no se guarda en Firebase el campo de usuario por movimiento)
+Edición del nombre del producto (actualmente no existe)
